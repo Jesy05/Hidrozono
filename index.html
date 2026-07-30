@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#12284B" />
+  <meta name="description" content="Hidrozono — monitoreo de agua con IA y tutor para estudiantes. Detecta fugas, entrena planes de acción y agenda mantenimiento preventivo en el campus UAM." />
+  <title>Hidrozono · Monitoreo de agua con IA · UAM</title>
+
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="ripple-bg" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="drop" viewBox="0 0 24 32" aria-hidden="true">
+        <path d="M12 1C12 1 2 13 2 21a10 10 0 0 0 20 0C22 13 12 1 12 1Z"/>
+      </svg>
+      <div class="brand-text">
+        <span class="wordmark">Hidrozono</span>
+        <span class="tagline">Programa UAM · El campus como laboratorio vivo del agua</span>
+      </div>
+    </div>
+    <div class="role">
+      <label for="roleSelect">Vista</label>
+      <select id="roleSelect" aria-label="Cambiar de vista">
+        <option value="estudiante">Estudiante</option>
+        <option value="mantenimiento">Mantenimiento</option>
+        <option value="profesor">Profesor</option>
+      </select>
+      <span class="clock" id="liveClock">--:--:--</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpis" aria-label="Indicadores">
+      <article class="kpi"><span class="kpi-num" id="kpiZones">–</span><span class="kpi-label">Zonas monitoreadas</span></article>
+      <article class="kpi kpi-alert"><span class="kpi-num" id="kpiAlerts">–</span><span class="kpi-label">Anomalías activas</span></article>
+      <article class="kpi"><span class="kpi-num" id="kpiWaste">–</span><span class="kpi-label">Litros/día en riesgo</span></article>
+      <article class="kpi kpi-score" data-role="estudiante"><span class="kpi-num" id="kpiScore">0</span><span class="kpi-label">Tu puntaje del programa</span></article>
+      <article class="kpi" data-role="mantenimiento profesor" hidden><span class="kpi-num" id="kpiSavings">–</span><span class="kpi-label">Ahorro potencial mensual</span></article>
+    </section>
+
+    <!-- STUDENT: training exercises -->
+    <section class="panel" id="exercisesPanel" data-role="estudiante">
+      <div class="panel-head">
+        <h2>Anomalías · plan de acción</h2>
+        <p class="panel-sub">Ante cada anomalía, propón el mejor plan de acción. El tutor de IA evalúa tu respuesta: si es buena la refina; si no, te corrige y te guía. Tu desempeño alimenta la evaluación del programa.</p>
+      </div>
+      <div class="ai-key-row">
+        <input id="groqKey" type="password" placeholder="Pega tu Groq API key (gsk_…) para el tutor en vivo — opcional" autocomplete="off" spellcheck="false" />
+        <button id="btnSaveKey" class="btn btn-ghost">Usar key</button>
+        <span id="keyStatus" class="key-status">Modo demo (sin key)</span>
+      </div>
+      <p class="ai-warning">🔒 La key se guarda solo en este navegador durante la sesión. Nunca la escribas dentro del código ni la subas a GitHub.</p>
+      <div id="exercisesList" class="exercises-list"></div>
+    </section>
+
+    <!-- MAINTENANCE: weekly report -->
+    <section class="panel" id="reportPanel" data-role="mantenimiento" hidden>
+      <div class="panel-head">
+        <h2>Reporte semanal a Mantenimiento</h2>
+        <p class="panel-sub">Resumen que los estudiantes del programa entregan cada semana: anomalías detectadas, planes de acción y agua en riesgo.</p>
+      </div>
+      <button id="btnReport" class="btn btn-primary">Generar reporte de la semana</button>
+      <div id="reportOut" class="report-out"><p class="report-placeholder">El informe aparecerá aquí.</p></div>
+    </section>
+
+    <!-- PROFESSOR: evaluation -->
+    <section class="panel" id="evalPanel" data-role="profesor" hidden>
+      <div class="panel-head">
+        <h2>Evaluación del programa</h2>
+        <p class="panel-sub">El profesor a cargo evalúa junto con los datos de la IA. Puntajes de los planes de acción propuestos por cada estudiante. Los 5 mejores ganan la pasantía.</p>
+      </div>
+      <div id="evalBoard" class="eval-board"></div>
+    </section>
+
+    <!-- Shared: zones + chart -->
+    <section class="two-col">
+      <div class="panel">
+        <div class="panel-head"><h2>Zonas del campus</h2><p class="panel-sub">Toca una zona para ver su caudal de las últimas 48 h.</p></div>
+        <div id="zonesList" class="zones-list"></div>
+      </div>
+      <div class="panel chart-panel">
+        <div class="panel-head"><h2 id="chartTitle">Caudal — selecciona una zona</h2><p class="panel-sub" id="chartSub">L/min por hora. La franja marcada resalta la anomalía.</p></div>
+        <div id="chartArea" class="chart-area"></div>
+        <div id="chartLegend" class="chart-legend"></div>
+      </div>
+    </section>
+
+    <!-- Shared: preventive maintenance -->
+    <section class="panel">
+      <div class="panel-head"><h2>Mantenimiento preventivo</h2><p class="panel-sub">Calendario generado del análisis de datos históricos: tendencia de caudal, tiempo desde la última revisión y fallas previas.</p></div>
+      <div id="maintList" class="maint-list"></div>
+    </section>
+
+    <!-- About -->
+    <section class="panel about">
+      <div class="panel-head"><h2>¿Qué es el Programa Hidrozono?</h2></div>
+      <p><strong>Hidrozono</strong> convierte el campus UAM en un <strong>laboratorio vivo del agua</strong>. Sensores IoT (acústicos y de caudal) vigilan las tuberías; la IA detecta fugas y desperdicio. Pero además es un <strong>programa educativo</strong> para la Facultad de Ingeniería y Arquitectura.</p>
+      <div class="dims">
+        <div class="dim"><h3>Ambiental</h3><p>Reduce el desperdicio de agua real de la UAM y de las instituciones que contraten el servicio.</p></div>
+        <div class="dim"><h3>Educación</h3><p>Un tutor de IA reta a cada estudiante a proponer el mejor plan de acción, lo evalúa y lo guía. Entregan reportes a Mantenimiento y suman horas laborales.</p></div>
+        <div class="dim"><h3>Emprendimiento</h3><p>Los 5 mejores ganan una pasantía y comercializan la app —con suscripción mensual— en otras universidades.</p></div>
+      </div>
+      <p class="about-flow"><span>Sensor IoT</span> → <span>Base de datos</span> → <span>IA: detecta y enseña</span> → <span>Estudiante propone plan</span> → <span>Reporte a Mantenimiento</span></p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Hidrozono · Equipo Redes Aneuronales · Rally de IA</span>
+    <span class="footer-note">Datos simulados con fines de demostración</span>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+    }
+  </script>
+</body>
+</html>
